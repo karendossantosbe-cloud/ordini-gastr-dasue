@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ordini Gastró da Sue</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="theme-color" content="#0d4828">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+:root{--bg:#f8e6d4;--card:#fff8f0;--ink:#2b1a10;--mute:#7a5f4d;--or:#f74309;--am:#fc9411;--gr:#0d4828;--pk:#f5af9b;--line:#e8c9b0;--ok:#1f7a3f;--warn:#c76d00;--bad:#c4260a}
+@media (prefers-color-scheme:dark){:root{--bg:#0d4828;--card:#0a3a20;--ink:#f8e6d4;--mute:#f5af9b;--line:#2a6a47;--or:#fc9411;--ok:#6fd58f;--warn:#fc9411;--bad:#ff7a5c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Poppins,system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--gr);color:#f8e6d4;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font:700 17px 'Playfair Display',Georgia,serif;flex:1;white-space:nowrap}
+.tabs{display:flex;background:rgba(248,230,212,.15);border-radius:99px;padding:3px}
+.tabs button{background:none;color:#f8e6d4;padding:7px 14px;border-radius:99px;font-weight:600;font-size:13px;position:relative}
+.tabs button.on{background:#f8e6d4;color:var(--gr)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:99px;background:var(--or);color:#fff;font-size:11px;line-height:18px}
+.net{font-size:12px;padding:6px 14px;background:var(--am);color:#2b1a10;text-align:center}
+.net[hidden]{display:none}
+</style>
+<div class="top"><h1>Gastró da Sue · Ordini</h1><div class="tabs"><button id="tSala" class="on">Sala</button><button id="tCuc">Cucina<span class="badge" id="nNew" hidden>0</span></button></div></div>
+<div class="net" id="net" hidden></div>
+
+<style>
+#sala{max-width:680px;margin:0 auto;padding:12px 14px 150px}
+.tv{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.tv label{font-weight:600;font-size:13px}
+.tv input{flex:1;font:600 18px Poppins,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.srch{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:8px}
+.cats{position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:10;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:none;font-size:13px;font-weight:500}
+.cats button.on{background:var(--gr);color:#f8e6d4;border-color:var(--gr)}
+@media (prefers-color-scheme:dark){.cats button.on{background:var(--am);color:#0d4828;border-color:var(--am)}}
+.cat h2{font:700 19px 'Playfair Display',Georgia,serif;margin:16px 0 4px;color:var(--gr);text-transform:uppercase;letter-spacing:.04em}
+@media (prefers-color-scheme:dark){.cat h2{color:var(--pk)}}
+.dish{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dish .n{flex:1;min-width:0;font-weight:600;font-size:14px}
+.dish .p{color:var(--or);font-weight:600;font-size:13px;margin-left:6px;white-space:nowrap}
+.q{display:flex;align-items:center;gap:8px}
+.q button{width:38px;height:38px;border-radius:50%;background:var(--or);color:#fff;font-size:22px;line-height:1}
+.q button.m{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.q b{min-width:20px;text-align:center}
+.free{margin-top:16px;background:var(--card);border-radius:14px;padding:12px;border:1px dashed var(--line)}
+.free h3{margin:0 0 8px;font-size:14px}
+.free .r{display:flex;gap:8px}
+.free input{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;min-width:0}
+.free .r input:first-child{flex:1}.free .r input:nth-child(2){width:78px}
+.btn{background:var(--or);color:#fff;font-weight:600;padding:10px 16px;border-radius:99px}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.recent{margin-top:22px}.recent h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 6px}
+.rc{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.st{font-weight:600}.st.n{color:var(--warn)}.st.d{color:var(--ok)}
+</style>
+<main id="sala">
+  <div class="tv"><label for="tav">Tavolo</label><input id="tav" placeholder="es. 5 o Asporto" maxlength="20" autocomplete="off"></div>
+  <input class="srch" id="srch" type="search" placeholder="Cerca piatto…" autocomplete="off">
+  <div class="cats" id="cats"></div>
+  <div id="menu"></div>
+  <div class="free"><h3>Voce libera (bibite o altro non in lista)</h3><div class="r"><input id="fn" placeholder="Nome"><button class="btn" id="fadd">Aggiungi</button></div></div>
+  <p style="text-align:center;margin-top:24px"><button id="chgCode" style="background:none;color:var(--mute);font-size:12px;text-decoration:underline">Cambia codice del locale</button></p>
+  <div class="recent" id="recent" hidden><h3>Ordini recenti</h3><div id="rlist"></div></div>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--gr);color:#f8e6d4;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.bar[hidden]{display:none}
+.bar .t{flex:1;font-weight:600}.bar .t small{display:block;font-weight:400;opacity:.8}
+.bar .btn{background:#fc9411;color:#0d4828}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sh{background:var(--bg);width:100%;max-width:680px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh h2{margin:0 0 4px;font:700 20px 'Playfair Display',Georgia,serif}
+.ln{padding:10px 0;border-bottom:1px solid var(--line)}
+.ln .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ln .h span{font-weight:600}
+.ln input{width:100%;margin-top:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+.on-note{margin-top:10px;width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.acts{display:flex;gap:10px;margin-top:14px}.acts .btn{flex:1;text-align:center}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:10px}
+</style>
+<div class="bar" id="bar" hidden><div class="t" id="barT"></div><button class="btn" id="barB">Rivedi e invia</button></div>
+<div class="sheet" id="codeSheet" hidden><div class="sh"><h2>Codice del locale</h2><p style="margin:6px 0 10px;color:var(--mute);font-size:14px">Inserisci il codice che ti ha dato Sue. Si chiede una volta sola su questo dispositivo.</p><input id="codeIn" class="on-note" style="margin:0" autocomplete="off" autocapitalize="none" placeholder="codice"><p id="codeErr" style="color:var(--bad);font-size:13px;min-height:18px;margin:6px 0 0"></p><div class="acts"><button class="btn" id="codeOk">Entra</button></div></div></div>
+<div class="sheet" id="sheet" hidden><div class="sh">
+  <h2>Ordine tavolo <span id="shT"></span></h2>
+  <div id="lines"></div>
+  <textarea class="on-note" id="onote" rows="2" placeholder="Nota generale per la cucina (es. allergie, tutto insieme, prima gli antipasti)"></textarea>
+  
+  <div class="acts"><button class="btn sec" id="shBack">Continua a scegliere</button><button class="btn" id="shSend">Invia in cucina</button></div>
+</div></div>
+
+<style>
+#cuc{max-width:1100px;margin:0 auto;padding:12px 14px 40px}
+.kh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.kh h2{margin:0;font:700 20px 'Playfair Display',Georgia,serif}
+.kh .btn{padding:7px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ord{background:var(--card);border-radius:16px;border:2px solid var(--line);border-left-width:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ord.a0{border-left-color:var(--ok)}.ord.a1{border-left-color:var(--warn)}.ord.a2{border-left-color:var(--bad)}
+.ord .oh{display:flex;justify-content:space-between;align-items:baseline}
+.ord .oh b{font:700 26px 'Playfair Display',Georgia,serif}
+.ord .age{font-weight:600;font-size:13px}
+.a0 .age{color:var(--ok)}.a1 .age{color:var(--warn)}.a2 .age{color:var(--bad)}
+.ord ul{list-style:none;margin:0;padding:0}
+.ord li{padding:5px 0;border-top:1px dashed var(--line);font-size:16px}
+.ord li b{display:inline-block;min-width:30px;color:var(--or)}
+.ord li i{display:block;margin-left:30px;font-size:14px;color:var(--bad);font-style:normal;font-weight:600}
+.ord .gn{background:var(--bg);border-radius:10px;padding:7px 10px;font-weight:600;font-size:14px}
+.ord .done{margin-top:4px;background:var(--ok);color:#fff;font-weight:700;font-size:16px;padding:12px;border-radius:12px}
+.empty{color:var(--mute);text-align:center;padding:50px 10px}
+.dd{margin-top:20px}.dd summary{cursor:pointer;font-weight:600;color:var(--mute)}
+.dd .ord{opacity:.7;margin-top:8px}
+.dd .undo{background:var(--card);border:1px solid var(--line);padding:8px;border-radius:10px;font-size:13px}
+.urg{display:inline-block;background:var(--bad);color:#fff;font-size:11px;padding:1px 8px;border-radius:99px;margin-right:6px;letter-spacing:.06em}
+.ord.a2{animation:pul 1.4s ease-in-out infinite}@keyframes pul{50%{box-shadow:0 0 0 4px var(--bad)}}
+</style>
+<section id="cuc" hidden>
+  <div class="kh"><h2>In cucina</h2><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sec" id="snd">🔔 Suono: spento</button><button class="btn sec" id="cls">Chiudi turno</button></div></div>
+  <div class="grid" id="kgrid"></div>
+  <div class="empty" id="kempty">Nessun ordine in attesa.</div>
+  <details class="dd"><summary>Completati di recente (<span id="nDone">0</span>)</summary><div class="grid" id="dgrid"></div></details>
+</section>
+
+<script>
+(function(){
+var MENU=[
+["Pausa pranzo",[["Pausa pranzo · pollo",12],["Pausa pranzo · carne",12],["Pausa pranzo · pesce",12]]],
+["Antipasti",[["Coxinha x5",12],["Coxinha x1",2.5],["Coxinha grande",7],["Risoles di carne x6",8],["Risoles prosciutto e formaggio x6",8],["Bolinha de queijo x10",10],["Pastel carne x1",7],["Pastel formaggio x1",7],["Dadinho de tapioca x8",12],["Empadinha x1",2.5],["Pão de queijo x8",10],["Mix salgados mignon x8",12],["Mix salgados grande x16",20]]],
+["Piatti completi",[["Picanha con patatine",18],["Picanha con manioca",20],["Spiedini di cuore di manzo",15],["Spiedini di cuore di pollo",15],["Capocollo di maiale ai ferri",15],["Orata intera fritta",18],["Merluzzo fritto a tranci",18],["Moqueca di gamberi",18]]],
+["Taglieri",[["Tagliere di carne · 2 persone",30],["Tagliere di carne · 4 persone",58],["Tagliere di pesce · 2 persone",30],["Tagliere di pesce · 4 persone",58]]],
+["Tapioca e cuscuz",[["Tapioca classica con burro",12],["Tapioca prosciutto e formaggio",15],["Tapioca carne sfilacciata",16],["Tapioca uova e bacon",16],["Cuscuz tradizionale con burro",10],["Cuscuz bacon e uova",15],["Cuscuz carne sfilacciata",16]]],
+["Contorni",[["Riso",3],["Banana fritta",5],["Patatine fritte",5],["Torresmo",7],["Manioca bollita",6],["Manioca fritta",6],["Torresmo e manioca",12]]],
+["Dolci",[["Pudim",5],["Brigadeiro · pistacchio",3],["Brigadeiro · tradizionale",3],["Brigadeiro · prestígio",3],["Mousse di maracujá",5]]],
+["Caldos",[["Caldo de fraldinha",0],["Caldo de feijoada",0],["Canjiquinha com costelinha",0]]],
+["Fuori menù",[["Feijoada",19],["Bistecca acebolada · pranzo",12],["Fegato acebolado · pranzo",12]]],
+["Bibite",[]]
+];
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function eur(n){return n.toFixed(2).replace('.',',').replace(',00','')+'€'}
+
+/* ---------- archivio ordini (condiviso se disponibile, altrimenti locale) ---------- */
+var store=null,orders=[],shared=false;
+function setNet(msg){var n=$('net');if(msg){n.textContent=msg;n.hidden=false}else n.hidden=true}
+function rowsOf(snap){var out=[],docs=snap&&snap.docs;
+ function push(d){var v=typeof d.data==='function'?d.data():(d.data||d);var o={};for(var k in v)o[k]=v[k];o.id=d.id||v.id;out.push(o)}
+ if(docs&&docs.forEach)docs.forEach(push);else if(snap&&snap.forEach)snap.forEach(push);
+ return out}
+function local(){var a=[];return{
+ send:function(o){a.push(o);emit(a.slice());return Promise.resolve()},
+ patch:function(id,p){a.forEach(function(o){if(o.id===id)for(var k in p)o[k]=p[k]});emit(a.slice());return Promise.resolve()},
+ sub:function(){}}}
+function emit(a){orders=a.slice().sort(function(x,y){return x.createdAt-y.createdAt});render()}
+function getCode(){try{return localStorage.getItem('gds-code')||''}catch(e){return ''}}
+function saveCode(c){try{localStorage.setItem('gds-code',c)}catch(e){}}
+function connect(code){
+ var cfg=window.FIREBASE_CONFIG;
+ shared=true;
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  var col=firebase.firestore().collection('l').doc(code).collection('orders');
+  store={send:function(o){return col.doc(o.id).set(o)},patch:function(id,p){return col.doc(id).update(p)}};
+  var t=setTimeout(function(){setNet('Caricamento lento… controlla la connessione.')},10000);
+  col.orderBy('createdAt').limit(300).onSnapshot(function(s){clearTimeout(t);setNet('');emit(s.docs.map(function(d){var v=d.data();v.id=d.id;return v}))},function(){clearTimeout(t);setNet('Errore di collegamento: controlla il codice del locale e la connessione.')});
+ }catch(e){setNet('Errore di collegamento agli ordini.')}}
+function init(){
+ var cfg=window.FIREBASE_CONFIG;
+ if(!cfg||!cfg.apiKey||!window.firebase){store=local();setNet('Modalità prova: gli ordini restano solo su questo dispositivo.');return}
+ var code=getCode();
+ if(code){connect(code);return}
+ $('codeSheet').hidden=false}
+$('codeOk').onclick=function(){var c=$('codeIn').value.trim().toLowerCase();if(c.length<8){$('codeErr').textContent='Il codice è di almeno 8 caratteri.';return}saveCode(c);$('codeSheet').hidden=true;location.reload()};
+$('chgCode').onclick=function(){$('codeIn').value=getCode();$('codeSheet').hidden=false};
+
+/* ---------- sala ---------- */
+var cart=[],lid=0,cat=0;
+function qtyOf(name){var q=0;cart.forEach(function(l){if(l.name===name)q+=l.qty});return q}
+function renderCats(){$('cats').innerHTML=MENU.map(function(c,i){return '<button data-i="'+i+'" class="'+(i===cat?'on':'')+'">'+esc(c[0])+'</button>'}).join('')}
+function renderMenu(){var q=$('srch').value.trim().toLowerCase(),h='';
+ MENU.forEach(function(c,i){if(!q&&i!==cat)return;var it=c[1].filter(function(d){return !q||d[0].toLowerCase().indexOf(q)>-1});if(!it.length)return;
+  h+='<div class="cat"><h2>'+esc(c[0])+'</h2>'+it.map(function(d){var n=qtyOf(d[0]);
+   return '<div class="dish"><div class="n">'+esc(d[0])+'</div><div class="q">'+(n?'<button class="m" data-m="'+esc(d[0])+'" aria-label="Meno">−</button><b>'+n+'</b>':'')+'<button data-a="'+esc(d[0])+'" data-p="'+d[1]+'" aria-label="Aggiungi">+</button></div></div>'}).join('')+'</div>'});
+ if(!h)h='<p style="color:var(--mute);padding:14px 0">'+(q?'Nessun piatto trovato.':'Usa “Voce libera” per aggiungere le bibite finché la lista non è pronta.')+'</p>';
+ $('menu').innerHTML=h}
+function add(name,price){var l=cart.find(function(x){return x.name===name&&!x.note});if(!l)l=cart.find(function(x){return x.name===name});if(l)l.qty++;else cart.push({id:++lid,name:name,price:price,qty:1,note:''});upd()}
+function sub(name){for(var i=cart.length-1;i>=0;i--)if(cart[i].name===name){cart[i].qty--;if(cart[i].qty<=0)cart.splice(i,1);break}upd()}
+function total(){return cart.reduce(function(s,l){return s+l.qty*l.price},0)}
+function count(){return cart.reduce(function(s,l){return s+l.qty},0)}
+function upd(){renderMenu();var n=count();$('bar').hidden=!n;$('barT').innerHTML=n+(n===1?' piatto':' piatti');if(!$('sheet').hidden)renderLines()}
+function renderLines(){$('shT').textContent=$('tav').value.trim()||'—';
+ $('lines').innerHTML=cart.map(function(l){return '<div class="ln"><div class="h"><span>'+l.qty+'× '+esc(l.name)+'</span><div class="q"><button class="m" data-lm="'+l.id+'">−</button><button data-lp="'+l.id+'">+</button></div></div><input data-ln="'+l.id+'" value="'+esc(l.note)+'" placeholder="Modifica o nota (es. senza cipolla, ben cotto)" maxlength="120"></div>'}).join('');
+ }
+$('cats').onclick=function(e){var b=e.target.closest('button');if(!b)return;cat=+b.dataset.i;$('srch').value='';renderCats();renderMenu()};
+$('srch').oninput=renderMenu;
+$('menu').onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.a)add(b.dataset.a,+b.dataset.p);else if(b.dataset.m)sub(b.dataset.m)};
+$('fadd').onclick=function(){var n=$('fn').value.trim();if(!n)return;var p=0;cart.push({id:++lid,name:n,price:p,qty:1,note:''});$('fn').value='';upd()};
+$('barB').onclick=function(){if(!$('tav').value.trim()){$('tav').focus();$('tav').style.borderColor='var(--bad)';window.scrollTo(0,0);return}$('tav').style.borderColor='';renderLines();$('sheet').hidden=false};
+$('shBack').onclick=function(){$('sheet').hidden=true};
+$('lines').onclick=function(e){var b=e.target.closest('button');if(!b)return;var id=+(b.dataset.lm||b.dataset.lp),l=cart.find(function(x){return x.id===id});if(!l)return;if(b.dataset.lp)l.qty++;else{l.qty--;if(l.qty<=0)cart.splice(cart.indexOf(l),1)}if(!cart.length)$('sheet').hidden=true;upd()};
+$('lines').oninput=function(e){var id=+e.target.dataset.ln,l=cart.find(function(x){return x.id===id});if(l)l.note=e.target.value};
+$('shSend').onclick=async function(){
+ if(!cart.length)return;var btn=$('shSend');btn.disabled=true;
+ var o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),table:$('tav').value.trim(),items:cart.map(function(l){return{name:l.name,qty:l.qty,note:l.note.trim(),price:l.price}}),note:$('onote').value.trim(),createdAt:Date.now(),status:'new'};
+ try{await store.send(o);cart=[];$('onote').value='';$('sheet').hidden=true;upd();mine[o.id]=1}catch(e){setNet('Invio non riuscito: riprova. L’ordine è ancora qui.')}
+ btn.disabled=false};
+var mine={};
+
+/* ---------- cucina ---------- */
+function ageOf(o){return Math.max(0,Math.floor((Date.now()-o.createdAt)/60000))}
+function card(o,isDone){var m=ageOf(o),cl=isDone?'':' a'+(m>=20?2:m>=10?1:0);
+ var t=new Date(o.createdAt),hh=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
+ return '<div class="ord'+cl+'"><div class="oh"><b>Tavolo '+esc(o.table)+'</b><span class="age">'+(isDone?hh:(m>=20?'<span class="urg">URGENTE</span>':'')+hh+' · '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'))+'</span></div><ul>'+(o.items||[]).map(function(i){return '<li><b>'+i.qty+'×</b>'+esc(i.name)+(i.note?'<i>'+esc(i.note)+'</i>':'')+'</li>'}).join('')+'</ul>'+(o.note?'<div class="gn">'+esc(o.note)+'</div>':'')+(isDone?'<button class="undo" data-u="'+esc(o.id)+'">Rimetti in coda</button>':'<button class="done" data-d="'+esc(o.id)+'">Fatto ✓</button>')+'</div>'}
+var prevNew=-1;
+function render(){
+ var nw=orders.filter(function(o){return o.status!=='done'}),dn=orders.filter(function(o){return o.status==='done'&&Date.now()-(o.doneAt||o.createdAt)<4*3600e3}).reverse().slice(0,30);
+ $('kgrid').innerHTML=nw.map(function(o){return card(o,false)}).join('');$('kempty').hidden=!!nw.length;
+ $('dgrid').innerHTML=dn.map(function(o){return card(o,true)}).join('');$('nDone').textContent=dn.length;
+ var b=$('nNew');b.hidden=!nw.length;b.textContent=nw.length;
+ if(prevNew>=0&&nw.length>prevNew)beep();prevNew=nw.length;
+ var rc=orders.slice(-6).reverse();$('recent').hidden=!rc.length;
+ $('rlist').innerHTML=rc.map(function(o){var d=o.status==='done';return '<div class="rc"><span>Tavolo '+esc(o.table)+' · '+(o.items||[]).reduce(function(s,i){return s+i.qty},0)+' piatti</span><span class="st '+(d?'d':'n')+'">'+(d?'Fatto':'In cucina')+'</span></div>'}).join('')}
+$('kgrid').onclick=function(e){var b=e.target.closest('[data-d]');if(b)store.patch(b.dataset.d,{status:'done',doneAt:Date.now()}).catch(function(){setNet('Aggiornamento non riuscito: riprova.')})};
+$('dgrid').onclick=function(e){var b=e.target.closest('[data-u]');if(b)store.patch(b.dataset.u,{status:'new',doneAt:null}).catch(function(){setNet('Aggiornamento non riuscito: riprova.')})};
+setInterval(function(){if(!$('cuc').hidden||true)render()},30000);
+
+var clsT=null;
+function clsReset(){clsT=null;$('cls').textContent='Chiudi turno'}
+$('cls').onclick=function(){var nw=orders.filter(function(o){return o.status!=='done'});
+ if(!nw.length){$('cls').textContent='Nessun ordine aperto';setTimeout(clsReset,2000);return}
+ if(!clsT){$('cls').textContent='Conferma: chiudi '+nw.length+(nw.length===1?' ordine':' ordini');clsT=setTimeout(clsReset,5000);return}
+ clearTimeout(clsT);clsReset();
+ Promise.all(nw.map(function(o){return store.patch(o.id,{status:'done',doneAt:Date.now()})})).catch(function(){setNet('Chiusura turno non riuscita: riprova.')})};
+
+/* ---------- suono ---------- */
+var snd=false,ac=null;
+function beep(){if(!snd||!ac)return;try{[0,.22].forEach(function(d){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.15)})}catch(e){}}
+$('snd').onclick=function(){snd=!snd;if(snd){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();beep()}catch(e){snd=false}}$('snd').textContent='🔔 Suono: '+(snd?'acceso':'spento')};
+
+/* ---------- viste ---------- */
+function view(v){var k=v==='cuc';$('sala').hidden=k;$('cuc').hidden=!k;$('bar').style.display=k?'none':'';$('tSala').classList.toggle('on',!k);$('tCuc').classList.toggle('on',k);try{history.replaceState(null,'',k?'#cucina':'#sala')}catch(e){}}
+$('tSala').onclick=function(){view('sala')};$('tCuc').onclick=function(){view('cuc')};
+renderCats();renderMenu();view(location.hash==='#cucina'?'cuc':'sala');init();
+})();
+</script>
+</body></html>

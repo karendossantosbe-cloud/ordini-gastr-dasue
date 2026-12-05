@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ogni locale usa un codice segreto come nome del documento: /l/{codice}/orders/{ordine}
+    // Non si possono elencare i codici: chi non li conosce non vede nulla.
+    match /l/{code}/orders/{id} {
+      allow get, list: if code.size() >= 8;
+      allow create: if code.size() >= 8
+        && request.resource.data.keys().hasOnly(['id','table','items','note','createdAt','status'])
+        && request.resource.data.table is string && request.resource.data.table.size() <= 20
+        && request.resource.data.items is list && request.resource.data.items.size() <= 60
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.createdAt is number
+        && request.resource.data.status == 'new';
+      allow update: if code.size() >= 8
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','doneAt'])
+        && request.resource.data.status in ['new','done'];
+      allow delete: if false;
+    }
+  }
+}
